@@ -93,6 +93,11 @@ a.tarjeta:active{transform:scale(.99)}
 .heroe-fila{display:flex;gap:16px;align-items:center}
 .heroe .boton.claro{margin-top:6px}
 .solicitud{gap:6px}
+.sol-envoltura{position:relative}
+.sol-envoltura .solicitud{padding-right:112px}
+.quitar-sol{position:absolute;top:50%;right:14px;transform:translateY(-50%);min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--linea, #d9d4c7);background:var(--tarjeta, #fff);color:var(--tinta, #1f2a44);font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.fila-seccion{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.fila-seccion .boton{width:auto;margin:0}
 .solicitud.lista{border-color:var(--oro-claro);background:linear-gradient(180deg,#FFFDF8,var(--tarjeta))}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .solicitud.lista{background:var(--tarjeta)}}
 .solicitud.lista .ceja{color:var(--oro);font-weight:600}
@@ -465,6 +470,6 @@ h2.seccion{font-size:25px;margin:14px 0 -2px}
 <body>
 <div id="app"><main><p class="ceja">Cazador de Ofertas</p><h1>Cargando…</h1></main></div>
 <noscript><p style="padding:16px">Esta app necesita JavaScript activado.</p></noscript>
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>

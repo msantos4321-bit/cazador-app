@@ -247,17 +247,19 @@ async function pantallaHoy() {
     </a>` : "";
 
   const t = proximaTemporada();
-  const temporada = t ? `<div class="aviso-temporada"><span>${t.enCurso ? `<b>Hoy es ${esc(t.nombre)}.</b> Revisamos tus precios más seguido.` : `<b>${esc(t.nombre)}</b> en ${t.dias} ${t.dias === 1 ? "día" : "días"}. Ahí suelen bajar los precios: no compres caro antes.`}</span></div>` : "";
+  const temporada = t ? `<div class="aviso-temporada"><span>${t.enCurso ? `<b>Hoy es ${esc(t.nombre)}.</b> Buen día para comparar antes de comprar.` : `<b>${esc(t.nombre)}</b> en ${t.dias} ${t.dias === 1 ? "día" : "días"}. Ahí suelen bajar los precios: no compres caro antes.`}</span></div>` : "";
 
   const solicitudes = (sols.data || []).map((s) => {
     const lista = s.estado === "lista";
     const sin = s.estado === "sin_resultado";
-    return `<a class="tarjeta solicitud ${lista ? "lista" : sin ? "" : "buscando"}" href="#/solicitud/${s.id}">
+    return `<div class="sol-envoltura"><a class="tarjeta solicitud ${lista ? "lista" : sin ? "" : "buscando"}" href="#/solicitud/${s.id}">
       <span class="ceja">${lista ? "¡Ya están tus opciones!" : sin ? "No encontré algo bueno" : `<span class="punto"></span>Buscando opciones…`}</span>
       <span class="titulo">“${esc(s.texto)}”</span>
       <span class="suave">${lista ? "Toca para elegir." : sin ? "Toca para ver por qué." : `${cuandoLlega(s.creado)}. Te aviso en el celular.`}</span>
-    </a>`;
+    </a><button class="quitar-sol" data-id="${s.id}" aria-label="Quitar “${esc(s.texto)}” de mi lista">Quitar</button></div>`;
   }).join("");
+  const nSols = (sols.data || []).length;
+  const bloqueSols = nSols ? `<div class="fila-seccion"><h2 class="seccion">Mis búsquedas</h2>${nSols > 1 ? `<button class="boton chico" id="quitar-todas">Quitar todas</button>` : ""}</div>${solicitudes}` : "";
 
   const tarjetas = lista.map((s) => {
     const faltan = diasPara(s.fecha_limite);
@@ -287,7 +289,7 @@ async function pantallaHoy() {
       ${chips ? `<div class="resumen">${chips}</div>` : ""}
       ${temporada}
       ${heroe}
-      ${solicitudes}
+      ${bloqueSols}
       ${tarjetas ? `<h2 class="seccion">Lo que vigilo</h2>${tarjetas}` : ""}
       ${!casasG.error && (casasG.data || []).length ? (() => {
         const cs = casasG.data, activas = cs.filter((c) => c.estado !== "descartada");
@@ -300,6 +302,17 @@ async function pantallaHoy() {
       <p class="suave pequeno centro">Revisamos los precios solos todos los días.${uso?.invitado ? (uso.saldo !== undefined ? `<br>Te quedan <b>${Math.max(uso.saldo, 0)} créditos</b> este mes · <a href="#/ajustes">ver detalle</a>` : `<br>Este mes llevas ${uso.mis_busquedas} de ${uso.mi_cupo} búsquedas y vigilas ${uso.mis_vigilados} de ${uso.mi_tope} productos.`) : ""}</p>
     </main>${barra("hoy")}`);
   activarPegarLiga(null);
+  // Quitar búsquedas de la lista (aunque no se haya elegido ninguna opción)
+  const quitar = async (ids, pregunta) => {
+    if (!ids.length || !confirm(pregunta)) return;
+    const { error } = await db.from("solicitudes").update({ estado: "cancelada" }).in("id", ids);
+    if (error) return aviso(mensajeBase(error, "No se pudo quitar. Intenta otra vez."), "error");
+    aviso(ids.length > 1 ? "Listo, quité todas tus búsquedas." : "Listo, la quité de tu lista.");
+    pantallaHoy();
+  };
+  document.querySelectorAll(".quitar-sol").forEach((b) => (b.onclick = () => quitar([Number(b.dataset.id)], "¿Quitar esta búsqueda de tu lista?")));
+  const todas = document.getElementById("quitar-todas");
+  if (todas) todas.onclick = () => quitar((sols.data || []).map((s) => s.id), `¿Quitar las ${nSols} búsquedas de tu lista? Sus opciones ya no se van a mostrar.`);
 }
 
 // ---------- detalle ----------
@@ -2009,7 +2022,8 @@ async function pantallaSolicitud(id) {
       ${ops || `<p class="suave">No encontré opciones buenas esta vez.</p>`}
       <div id="comparacion"></div>
       ${otraVez}
-      ${s.estado === "lista" ? `<button class="boton" id="ninguna">Ninguna me convence</button>` : ""}
+      ${s.estado === "lista" ? `<button class="boton" id="ninguna">Ninguna me convence (quitar de mi lista)</button>` : ""}
+      ${s.estado === "sin_resultado" ? `<button class="boton" id="ninguna">Quitar de mi lista</button>` : ""}
     </main>
     <div class="barra-comparar" id="barra-cmp" hidden><span id="cmp-n"></span><button class="boton principal chico" id="ver-cmp">Ver lado a lado</button></div>
     ${barra("")}`);
@@ -2031,7 +2045,7 @@ async function pantallaSolicitud(id) {
   const ninguna = document.getElementById("ninguna");
   if (ninguna) ninguna.onclick = async () => {
     await db.from("solicitudes").update({ estado: "cancelada" }).eq("id", s.id);
-    aviso("Entendido. Puedes buscar otra cosa cuando quieras.");
+    aviso("Listo, la quité de tu lista. Puedes buscar otra cosa cuando quieras.");
     location.hash = "#/hoy";
   };
 }
